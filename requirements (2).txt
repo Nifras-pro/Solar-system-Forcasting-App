@@ -1,0 +1,5 @@
+streamlit
+pandas
+numpy
+requests
+xgboost-cpu==3.4.1
