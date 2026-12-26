@@ -24,7 +24,7 @@ def load_files():
     model.load_model("solar_model.json")
     model.set_param({"device": "cpu"})
     meta = json.load(open("model_meta.json"))
-    look = pd.read_csv("district_lookup.csv").set_index("location")
+    look = pd.read_csv("district_lookup.csv", index_col=0).rename_axis("location")
     # the model was trained with one average position per NASA weather cell
     cell = look.groupby("cell_id").agg(lat=("latitude", "mean"), lon=("longitude", "mean"),
                                        elev=("elevation", "first"))
