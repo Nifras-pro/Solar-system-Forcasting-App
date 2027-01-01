@@ -55,7 +55,7 @@ def card(title, big, lines, sun=None):
     if sun is not None:
         text, bg, fg = level(sun)
         pill = f'<div class="pill" style="background:{bg};color:{fg}">{text}</div>'
-    body = "".join(f'<div class="s">{l}</div>' for l in lines)
+    body = "".join(f'<div class="s">{l}</div>' for l in lines if l)
     return f'<div class="card"><div class="d">{title}</div><div class="big">{big}</div>{pill}{body}</div>'
 
 
@@ -223,10 +223,22 @@ with tab_new:
         ago = (today - x.date()).days
         st.info(f"Newest NASA data is from **{x:%d %b %Y}** ({ago} days ago). "
                 "The forecast starts from the next day, so some dates may already have passed.", icon="🛰️")
-        cards([card(f"{dates[i]:%A %d %b}", f"{kwh(avg[i]):.1f} kWh",
-                    [f"Sunlight {avg[i]:.2f} kWh/m²",
-                     f"Likely range {kwh(low[i]):.1f} to {kwh(high[i]):.1f} kWh"], avg[i])
-               for i in range(RELIABLE_DAYS)])
+
+        # Show the 3 cards for the next UPCOMING calendar dates (not necessarily the freshest-data ones),
+        # so the headline never displays dates that have already gone by.
+        start_i = next((i for i, d in enumerate(dates) if d.date() >= today), None)
+        if start_i is None:
+            st.warning("NASA's data is too delayed right now to cover any upcoming date within our 10-day "
+                       "forecast window. Please check back once newer satellite data is published.")
+        else:
+            show_i = list(range(start_i, min(start_i + RELIABLE_DAYS, len(dates))))
+            cards([card(f"{dates[i]:%A %d %b}", f"{kwh(avg[i]):.1f} kWh",
+                        [f"Sunlight {avg[i]:.2f} kWh/m²",
+                         f"Likely range {kwh(low[i]):.1f} to {kwh(high[i]):.1f} kWh",
+                         "" if hs[i] <= RELIABLE_DAYS else
+                         "⚠️ Data this delayed — based on the seasonal guide, not a fresh forecast"],
+                        avg[i])
+                   for i in show_i])
 
         st.subheader("Next 10 days")
         chart = pd.DataFrame({
